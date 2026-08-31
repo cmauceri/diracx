@@ -1,0 +1,10 @@
+JobName = "TTbarGenPythia";
+Executable = "/Users/Camil/DiracX/diracx/dYprod_example/mc_prod.sh";
+Arguments = "";
+InputSandbox = {"/Users/Camil/DiracX/diracx/dYprod_example/mc_prod.sh", "/Users/Camil/DiracX/diracx/dYprod_example/dY_gridpack_gen.py", "/Users/Camil/x509up"};
+StdOutput = "stdout";
+StdError = "stderr";
+Log = "condor.log";
+CPUTime = 14400;
+Memory = 4000;
+RequestDisk = 5000000;

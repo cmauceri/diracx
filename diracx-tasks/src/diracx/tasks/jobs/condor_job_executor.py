@@ -34,6 +34,38 @@ from diracx.tasks.plumbing.schedules import IntervalSeconds
 logger = logging.getLogger(__name__)
 
 MINOR_STATUS = "CondorExecutor"
+DEFAULT_DESIRED_SITES = (
+    "T1_DE_KIT",
+    "T1_ES_PIC",
+    "T1_FR_CCIN2P3",
+    "T1_IT_CNAF",
+    "T1_RU_JINR",
+    "T1_UK_RAL",
+    "T1_US_FNAL",
+    "T2_CH_CERN",
+    "T2_CH_CERN_P2",
+    "T2_CH_CSCS",
+    "T2_DE_DESY",
+    "T2_DE_RWTH",
+    "T2_ES_CIEMAT",
+    "T2_ES_IFCA",
+    "T2_FR_GRIF",
+    "T2_FR_IPHC",
+    "T2_IT_Bari",
+    "T2_IT_Legnaro",
+    "T2_IT_Rome",
+    "T2_UK_London_Brunel",
+    "T2_UK_London_IC",
+    "T2_UK_SGrid_Bristol",
+    "T2_UK_SGrid_RALPP",
+    "T2_US_Caltech",
+    "T2_US_MIT",
+    "T2_US_Nebraska",
+    "T2_US_Purdue",
+    "T2_US_UCSD",
+    "T2_US_Vanderbilt",
+    "T2_US_Wisconsin",
+)
 
 
 class CondorJobExecutorSettings(ServiceSettingsBase):
@@ -123,6 +155,22 @@ def _clean_jdl_value(value: str) -> str:
     return stripped
 
 
+def _parse_file_list(value: str) -> list[str]:
+    """Turn a DIRAC JDL list value into a list of paths.
+
+    ``InputSandbox = {"a.py", "b.txt"}`` reaches here already stripped of its
+    braces by :func:`_clean_jdl_value`, so split on commas and drop any
+    leftover quoting.
+    """
+    if not value:
+        return []
+    return [
+        piece
+        for chunk in value.split(",")
+        if (piece := chunk.strip().strip('"').strip("'").strip())
+    ]
+
+
 def _jdl_dict_to_submit_description(jdl: dict[str, str]) -> str:
     """Render a DIRAC JDL dictionary into a realistic HTCondor submit stanza."""
     values = {key: _clean_jdl_value(value) for key, value in jdl.items()}
@@ -134,12 +182,16 @@ def _jdl_dict_to_submit_description(jdl: dict[str, str]) -> str:
     owner_group = "analysis"
     cpu_time = int(values.get("CPUTime") or 86400)
     request_cpus = values.get("RequestCpus") or values.get("CPUs") or "1"
+    request_disk = values.get("RequestDisk") or "5000000"
     request_memory = values.get("RequestMemory") or values.get("Memory") or "2000"
     std_output = values.get("StdOutput") or f"out/{job_name}.out"
     std_error = values.get("StdError") or f"err/{job_name}.err"
     log_path = values.get("Log") or f"log/{job_name}.log"
     wall_time_mins = max(1, int(round(cpu_time / 60))) if cpu_time else 60
-
+    desired_sites = values.get("DesiredSites") or ",".join(DEFAULT_DESIRED_SITES)
+    required_os = values.get("REQUIRED_OS") or "rhel9"
+    required_arch = values.get("REQUIRED_ARCH") or "X86_64"
+    input_files = _parse_file_list(values.get("InputSandbox", ""))
     lines = [
         "Universe = vanilla",
         "",
@@ -152,9 +204,24 @@ def _jdl_dict_to_submit_description(jdl: dict[str, str]) -> str:
         "",
         "should_transfer_files = YES",
         "when_to_transfer_output = ON_EXIT",
+    ]
+
+    if input_files:
+        lines.append(f"transfer_input_files = {', '.join(input_files)}")
+    if executable.startswith(("/bin/", "/usr/bin/", "/usr/local/bin/")):
+        # A system binary that already exists on the worker node - don't ship it.
+        lines.append("transfer_executable = false")
+
+    lines += [
+        "",
+        f'+DESIRED_Sites = "{desired_sites}"',
+        f'REQUIRED_OS = "{required_os}"',
+        f'REQUIRED_ARCH = "{required_arch}"',
+        f'Requirements = (TARGET.Arch == "{required_arch}") && (TARGET.OpSys == "LINUX")',
         "",
         f"request_cpus = {request_cpus}",
         f"request_memory = {request_memory}",
+        f"request_disk = {request_disk}",
         "",
         f"+MaxWallTimeMins = {wall_time_mins}",
         f'accounting_group = "{owner_group}.{owner}"',
