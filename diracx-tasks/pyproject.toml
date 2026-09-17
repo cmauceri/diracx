@@ -30,7 +30,7 @@ dynamic = ["version"]
 testing = ["diracx-testing", "fakeredis"]
 
 [project.scripts]
-diracx-task-run = "diracx.tasks.task_run:main"
+diracx-tasks = "diracx.tasks.task_run:main"
 
 [project.entry-points."diracx.dbs.sql"]
 TaskDB = "diracx.tasks.plumbing.persistence:TaskDB"
@@ -39,6 +39,10 @@ TaskDB = "diracx.tasks.plumbing.persistence:TaskDB"
 CleanSandboxStoreTask = "diracx.tasks.jobs:CleanSandboxStoreTask"
 CondorJobExecutorMonitorTask = "diracx.tasks.jobs:CondorJobExecutorMonitorTask"
 CondorJobExecutorTask = "diracx.tasks.jobs:CondorJobExecutorTask"
+CondorJobStatusCollectorMonitorTask = "diracx.tasks.jobs:CondorJobStatusCollectorMonitorTask"
+CondorJobStatusCollectorTask = "diracx.tasks.jobs:CondorJobStatusCollectorTask"
+DummyJobExecutorMonitorTask = "diracx.tasks.jobs:DummyJobExecutorMonitorTask"
+DummyJobExecutorTask = "diracx.tasks.jobs:DummyJobExecutorTask"
 
 [build-system]
 requires = ["hatchling", "hatch-vcs"]

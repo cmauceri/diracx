@@ -145,12 +145,14 @@ description = "Run the tests for gubbins-tasks"
 debugpy = "*"
 [feature.run-local.target.linux-64.pypi-dependencies]
 htcondor = ">=25"
+[feature.run-local.target.osx-arm64.dependencies]
+python-htcondor = ">=25"
 [feature.run-local.tasks.local-start]
 cmd = "bash run_local.sh"
 description = "Launch the full DiracX stack locally (seaweedfs, Redis, uvicorn, scheduler, workers)"
 [feature.run-local.tasks.local-tasks]
 cmd = "bash run_local_tasks.sh"
-description = "Run diracx-task-run with the local environment variables"
+description = "Run diracx-tasks with the local environment variables"
 [feature.run-local.tasks.local-shell]
 cmd = "bash run_local_shell.sh"
 description = "Open a shell with the local DiracX environment configured"
@@ -230,7 +232,7 @@ description = "Auto-discover and generate settings documentation with validation
 
 [environments]
 # DiracX environments
-default = {features = ["task-diracx", "diracx", "diracx-core", "diracx-api", "diracx-cli", "diracx-client", "diracx-db", "diracx-logic", "diracx-routers", "diracx-tasks", "settings-doc"], solve-group = "diracx"}
+default = {features = ["task-diracx", "run-local", "diracx", "diracx-core", "diracx-api", "diracx-cli", "diracx-client", "diracx-db", "diracx-logic", "diracx-routers", "diracx-tasks", "settings-doc"], solve-group = "diracx"}
 diracx-core = {features = ["task-diracx-core", "diracx-core"], solve-group = "diracx"}
 diracx-api = {features = ["task-diracx-api", "diracx-api", "diracx-client", "diracx-core"], solve-group = "diracx"}
 diracx-cli = {features = ["task-diracx-cli", "diracx-cli", "diracx-api", "diracx-client", "diracx-core"], solve-group = "diracx"}
